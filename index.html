@@ -74,6 +74,8 @@ main section{background:var(--card);border-radius:24px;padding:18px 14px;margin-
 .so.up{position:relative;z-index:1;background:var(--card);box-shadow:0 6px 22px #0004,inset 0 0 0 2px var(--c)}
 textarea{width:100%;height:110px;margin-top:10px;border:0;border-radius:14px;padding:12px;background:var(--soft);color:var(--ink);font:16px/1.4 monospace;overflow-wrap:anywhere}
 .inst{margin-top:12px}main .inst p{margin-top:6px;font-size:15px;word-break:keep-all}
+.bg{margin-top:12px}.tog{display:flex;align-items:center;gap:14px;width:100%;text-align:start;margin-top:10px;padding:12px 14px}.tog span{flex:1;word-break:keep-all}.tog small{display:block;font-size:14px;font-weight:400;color:var(--mute);line-height:1.4;margin-top:2px}
+.tog i{flex:none;width:50px;height:30px;border-radius:15px;background:light-dark(#8b8b95,#5a5a63);padding:3px;transition:background .2s}.tog i::after{content:'';display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}.tog[aria-checked=true] i{background:var(--c)}.tog[aria-checked=true] i::after{transform:translateX(20px)}
 #abox{scroll-margin-top:12px}#sug{margin-top:10px;max-height:348px;overflow-y:auto;overscroll-behavior:contain}
 .op{--m0:light-dark(#d3d3da,#4a4a53);display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:6px 8px;background:none;text-align:start}
 .op:hover,.op:focus-visible{background:var(--soft)}.op:focus-visible{outline-offset:-3px}.op svg{height:50px;width:42px;flex:none}.op span{flex:1;line-height:1.3}.op b{font-weight:700;word-break:keep-all}.op small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
@@ -660,7 +662,7 @@ function today(){
     <div class="row"><button data-a="more" data-i="${i}">세트 추가</button>${x.sets.length>1?`<button data-a="less" data-i="${i}">마지막 세트 빼기</button>`:''}<button data-a="xdel" data-i="${i}" aria-label="${esc(x.n)} 운동 빼기">운동 빼기</button></div></section>`}).join('')+addBox();
   const c=ui.car;if(!cars().includes(c.k))c.k=cars()[0];
   if(ui.sort&&ui.split!=='car')return tabs()+sortView();
-  return install()+tabs()+(ui.split==='car'?'':sortBtn())+cards+`<section><div class="head"><h2>유산소</h2><span class="mute">${lc?'마지막 '+ago(lc.date):'아직 기록 없음'}</span></div>
+  return install()+bgCard()+tabs()+(ui.split==='car'?'':sortBtn())+cards+`<section><div class="head"><h2>유산소</h2><span class="mute">${lc?'마지막 '+ago(lc.date):'아직 기록 없음'}</span></div>
   ${log.cardio.map((v,i)=>`<div class="li"><b>${esc(v.k)} ${v.m}분${v.g?' · 경사 '+v.g+'%':''}${v.d?' · '+v.d+'km':''}</b><button data-a="cdel" data-i="${i}">지우기</button></div>`).join('')}
   <div class="row chips">${cars().map(k=>`<button data-a="ck" data-v="${esc(k)}" ${press(c.k===k)}>${esc(k)}</button>`).join('')}</div>
   <div class="grid"><label>시간(분)<input id="cm" data-c="m" inputmode="numeric" value="${esc(c.m)}"></label><label>거리(km, 선택)<input id="cd" data-c="d" inputmode="decimal" value="${esc(c.d)}"></label>${c.k==='인클라인'?`<label>경사(%, 선택)<input id="cg" data-c="g" inputmode="decimal" value="${esc(c.g)}"></label>`:''}</div>
@@ -678,6 +680,7 @@ const backup=()=>`<section><h2>기록 백업</h2><p class="mute">운동, 루틴,
 // 불러온 파일은 형식을 확인하고 필요한 값만 가져옴
 function clean(d){
   const str=(v,n)=>String(v??'').slice(0,n),id=v=>/^[\w-]{1,40}$/.test(v)?String(v):null,int=(v,a,b)=>Math.min(b,Math.max(a,Math.round(num(v)))),arr=v=>Array.isArray(v)?v:[];
+  if(d?.S?.logs)d={app:'gym-helper',plan:d.S.plan,logs:d.S.logs,voice:d.ui?.voice}; // 예전 버전의 저장 내용 그대로
   if(d?.app!=='gym-helper'||typeof d.logs!=='object'||!d.logs)throw 0;
   const logs={};for(const [k,l] of Object.entries(d.logs)){if(!/^\d{4}-\d\d-\d\d_(push|pull|sho|leg|car)$/.test(k)||!l)continue;
     logs[k]={date:k.slice(0,10),split:k.slice(11),t:num(l.t),items:arr(l.items).filter(i=>id(i?.id)).map(i=>({id:id(i.id),n:str(i.n,40),sets:arr(i.sets).slice(0,50).map(s=>({w:num(s?.w),r:int(s?.r,0,9999),ok:!!s?.ok}))})).filter(i=>i.sets.length),cardio:arr(l.cardio).map(c=>({k:str(c?.k,20),m:num(c?.m),d:num(c?.d),g:num(c?.g)}))}}
@@ -688,7 +691,7 @@ function clean(d){
 async function restore(f){
   try{const d=clean(JSON.parse(typeof f==='string'?f:await f.text())),old=copy(S),v0=ui.voice;
     for(const [k,l] of Object.entries(d.logs))if(!S.logs[k]||S.logs[k].t<l.t)S.logs[k]=l;
-    if(d.plan)S.plan=d.plan;if(typeof d.voice==='boolean')ui.voice=d.voice;ui.paste=false;local();render();toast(amount(d.plan,d.logs)+' 가져왔어요',()=>{S=old;ui.voice=v0;local()})}
+    if(d.plan)S.plan=d.plan;if(typeof d.voice==='boolean')ui.voice=d.voice;ui.paste=false;local();render();toast(amount({splits:plan(),cardio:cars()},d.logs)+' 가져왔어요',()=>{S=old;ui.voice=v0;local()})}
   catch{toast('운동 도우미의 기록이 아니에요. 전체가 복사됐는지 확인하세요')}
 }
 function history(){
@@ -710,7 +713,7 @@ function planView(){
   return`<div class="tabs" style="grid-template-columns:repeat(4,1fr)">${ROT.map(k=>`<button class="${k}" data-a="split" data-v="${k}" ${press(sp===k)}>${SP[k][0]}</button>`).join('')}</div>
   ${ui.sort?sortView():sortBtn()+plan()[sp].map((e,i)=>`<section><label>운동 이름<input id="p-n-${e.id}" data-p="n" data-i="${i}" value="${esc(e.n)}"></label><div class="ed">${[['s','세트'],['r','횟수'],['t','휴식(초)']].map(([k,l])=>`<label>${l}<input id="p-${k}-${e.id}" data-p="${k}" data-i="${i}" inputmode="numeric" value="${e[k]}"></label>`).join('')}</div>
   <label style="margin-top:8px">타겟 부위<select id="p-m-${e.id}" data-p="m" data-i="${i}"><option value="">자동${target('',e.n)?' ('+target('',e.n)[0].map(k=>MN[k]).join(', ')+')':' (이름으로 못 찾았어요)'}</option>${Object.entries(MN).map(([k,v])=>`<option value="${k}" ${e.m===k?'selected':''}>${v}</option>`).join('')}</select></label>${figure(e.m,e.n)}
-  <div class="row"><button data-a="pdel" data-i="${i}">빼기</button></div></section>`).join('')+addBox()}`;
+  <div class="row"><button data-a="pdel" data-i="${i}">빼기</button></div></section>`).join('')+addBox()+bgCard(1)}`;
 }
 function head(){
   const sp=ui.view==='plan'&&ui.split==='car'?'push':ui.split,{log}=session(sp),sets=log.items.flatMap(i=>i.sets),ok=sets.filter(s=>s.ok).length,min=log.cardio.reduce((a,c)=>a+c.m,0),car=sp==='car';
@@ -734,11 +737,52 @@ const hush=()=>{try{syn?.cancel()}catch{}};
 const wake=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(!lock)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null}).catch(()=>{})}catch{}};
 const beep=()=>{try{[0,.3,.6].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.4,n);g.gain.exponentialRampToValueAtTime(.001,n+.22);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+.24)})}catch{}try{navigator.vibrate?.([250,120,250])}catch{}};
 function tick(){
-  const r=ui.rest;$('rest').hidden=!r;$('vo').setAttribute('aria-pressed',ui.voice!==false);if(!r)return;
+  const r=ui.rest,g=r?r.end+'|'+r.len:'';if(g!==sig){sig=g;bgRest(r)}else if(r&&document.hidden&&noteOn()&&Date.now()-ping>2e4){ping=Date.now();toSW({type:'rest',end:r.end,next:r.next||'',load:r.load||''})}
+  $('rest').hidden=!r;$('vo').setAttribute('aria-pressed',ui.voice!==false);if(!r)return;
   const left=Math.ceil((r.end-Date.now())/1000);
-  if(left<=0){if(left>-3){beep();setTimeout(()=>say('휴식 끝. 다음 세트 시작하세요'),900)}ui.rest=null;local();$('rest').hidden=true;toast('휴식 끝! 다음 세트 시작하세요');return}
+  if(left<=0){sig='';if(noteOn()&&document.hidden)toSW({type:'done',end:r.end,next:r.next||'',load:r.load||''});if(left>-3){if(!ui.lock)beep();setTimeout(()=>say('휴식 끝. 다음 세트 시작하세요'),900)}ui.rest=null;local();$('rest').hidden=true;toast('휴식 끝! 다음 세트 시작하세요');return}
   if(MARK[left]&&r.said!==left){r.said=left;say(MARK[left])}
   $('rtime').textContent=Math.floor(left/60)+':'+pad(left%60);$('rbar').style.width=Math.min(100,left/r.len*100)+'%';
+}
+// 앱 밖에서도 휴식 안내: 알림은 서비스 워커가, 잠금 화면 표시는 재생 중인 소리가 맡음
+const canNote=()=>'Notification' in window&&'serviceWorker' in navigator,noteOn=()=>canNote()&&Notification.permission==='granted'&&ui.note!==false;
+const toSW=m=>{if(canNote())navigator.serviceWorker.ready.then(g=>g.active?.postMessage(m)).catch(()=>{})};
+let sig='',au=null,ping=0;
+// 지금 할 세트: 방금 하던 운동에 남은 세트가 있으면 그것부터
+const nextSet=(l,at=-1)=>{for(const i of[l.items[at],...l.items]){const k=i?i.sets.findIndex(s=>!s.ok):-1;if(k>=0){const s=i.sets[k];return{name:`${i.n} ${k+1}/${i.sets.length}세트`,load:`${s.w?s.w+'kg':'맨몸'} × ${s.r}회`}}}return null};
+const working=()=>{if(!SP[ui.workSp])return null;const {log}=session(ui.workSp);return log.t&&Date.now()-log.t<108e5&&log.items.some(i=>i.sets.some(s=>s.ok))?nextSet(log,log.items.findIndex(i=>i.id===ui.workId)):null};
+// 휴식 길이만큼의 조용한 소리에 신호음을 넣음. 화면이 꺼져도 재생이 이어짐
+function restWav(sec){
+  const R=8000,n=Math.round((sec+1.6)*R),b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+  const tone=(at,len,f)=>{if(at<0)return;const s0=Math.round(at*R),m=Math.round(len*R);for(let i=0;i<m&&s0+i<n;i++)b[44+s0+i]=128+Math.round(95*Math.sin(2*Math.PI*f*i/R)*Math.min(1,i/80,(m-i)/80))};
+  if(sec>31)tone(sec-30,.18,660);if(sec>11){tone(sec-10,.14,660);tone(sec-9.75,.14,660)}[3,2,1].forEach(k=>tone(sec-k,.1,880));[0,.35,.7].forEach(k=>tone(sec+k,.26,1040));
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+function lockPlay(x){
+  const ms=navigator.mediaSession;
+  if(!x||!ui.lock){if(au){au.pause();au.removeAttribute('src');au.load()}if(ms){ms.metadata=null;ms.playbackState='none'}return}
+  if(!au){au=new Audio();au.addEventListener('ended',()=>{if(!ms||ui.rest)return;const n=working();ms.metadata=n?new MediaMetadata({title:n.name,artist:'운동 중 · '+n.load,artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]}):null;ms.playbackState=n?'paused':'none'})}
+  if(au.src.startsWith('blob:'))URL.revokeObjectURL(au.src);
+  const at=()=>Math.max(0,x.len-(x.end-Date.now())/1000),pos=()=>{try{ms?.setPositionState({duration:x.len+1.6,position:Math.min(x.len,at()),playbackRate:1})}catch{}};
+  au.src=restWav(x.len);if(at()>.5)au.addEventListener('loadedmetadata',()=>{au.currentTime=at();pos()},{once:true});
+  au.play().then(pos).catch(e=>{if(e.name!=='AbortError')toast('잠금 화면 표시를 시작하지 못했어요')});
+  if(ms){ms.metadata=new MediaMetadata({title:x.next||'휴식 중',artist:'휴식 중'+(x.load?' · '+x.load:''),album:clock(x.end)+'에 끝나요',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});ms.playbackState='playing';
+    const on=(k,f)=>{try{ms.setActionHandler(k,f)}catch{}};
+    on('play',()=>{if(ui.rest){au.currentTime=Math.max(0,ui.rest.len-(ui.rest.end-Date.now())/1000);au.play().catch(()=>{});ms.playbackState='playing'}});on('pause',()=>{au.pause();ms.playbackState='paused'});
+    on('seekbackward',()=>ui.rest&&A.rm());on('seekforward',()=>ui.rest&&A.rp());on('nexttrack',()=>A.rx())}
+}
+const pack=x=>({next:x?.name||'',load:x?.load||''});
+const clock=t=>new Date(t).toLocaleTimeString('ko-KR');
+function bgRest(x){lockPlay(x);toSW(x&&noteOn()?{type:'rest',end:x.end,next:x.next||'',load:x.load||''}:{type:'stop'});ping=Date.now()}
+navigator.serviceWorker?.addEventListener('message',e=>{if(!ui.rest)return;if(e.data?.type==='add')A.rp();if(e.data?.type==='end')A.rx()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)toSW({type:'seen'});else if(noteOn()){const n=!ui.rest&&working();if(ui.rest)toSW({type:'rest',end:ui.rest.end,next:ui.rest.next||'',load:ui.rest.load||''});else if(n)toSW({type:'work',next:n.name,load:n.load})}});
+const sw=(k,on,t,d)=>`<button class="tog" data-a="${k}" role="switch" aria-checked="${on}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
+function bgCard(full){
+  if(!full&&(ui.bgSeen||ios&&!alone()))return'';
+  const no=!canNote(),den=!no&&Notification.permission==='denied';
+  return`<section class="bg"><h2>앱 밖에서도 휴식 안내</h2>${no?`<p class="mute">${ios?'알림은 홈 화면에 설치한 앱에서 켤 수 있어요.':'이 브라우저는 알림을 지원하지 않아요.'}</p>`:sw('note',noteOn(),'알림으로 보기',den?'알림이 차단돼 있어요. 폰 설정의 알림에서 운동 도우미를 허용해주세요.':ios?'아이폰은 앱을 나가면 멈춰요. 아래 기능을 함께 켜세요.':'앱을 나가거나 화면을 꺼도 지금 할 운동과 남은 휴식 시간을 보여줘요. 음악은 그대로 나와요.')}
+  ${sw('lock',!!ui.lock,'잠금 화면에 크게 보기','음악 재생 화면처럼 운동 이름과 휴식 시간이 보이고 신호음이 울려요. 켜면 듣던 음악이 멈춰요.')}${full?'':'<div class="row"><button data-a="bgx">닫기</button></div>'}</section>`;
 }
 let undo=null,tt;
 function toast(m,f){undo=f||null;$('tmsg').textContent=m;$('toast').querySelector('button').hidden=!f;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,f?7000:4000)}
@@ -748,6 +792,11 @@ const editLog=f=>{const {id,log}=session(ui.split);f(log);put(id,log);return log
 const setVal=(log,k,i,j,v)=>{const a=log.items[i].sets,old=a[j][k];a[j][k]=v;if(k==='w')for(let n=j+1;n<a.length&&!a[n].ok&&a[n].w===old;n++)a[n].w=v};
 const paint=(log,i,skip)=>log.items[i].sets.forEach((s,j)=>['w','r'].forEach(k=>{const e=$(k+'-'+i+'-'+j);if(e&&e!==skip)e.value=s[k]}));
 const A={
+  async note(){if(noteOn()){ui.note=false;toSW({type:'stop'})}else{const p=await Notification.requestPermission();ui.note=true;ui.bgSeen=true;
+      if(p==='granted')navigator.serviceWorker.ready.then(g=>g.showNotification('휴식 알림을 켰어요',{body:'앱을 나가면 남은 시간을 이렇게 알려드려요',icon:'icon-192.png',tag:'rest',silent:true})).catch(()=>{});else toast('알림이 허용되지 않았어요')}
+    local();render();if(ui.rest)bgRest(ui.rest)},
+  lock(){ui.lock=!ui.lock;ui.bgSeen=true;local();render();lockPlay(ui.rest)},
+  bgx(){ui.bgSeen=true;local();render();toast('루틴 탭 아래에서 언제든 켤 수 있어요')},
   async inst(){const p=prompt0;prompt0=null;try{await p?.prompt()}catch{}render()},
   nohint(){ui.hint=false;local();render()},
   bin(){$('bfile').click()},
@@ -759,8 +808,8 @@ const A={
   view(d){ui.view=d.v;ui.sort=false;render();scrollTo(0,0)},
   split(d){ui.split=d.v;render()},
   st(d){const l=editLog(l=>{const s=l.items[d.i].sets[d.j];setVal(l,d.k,+d.i,+d.j,Math.max(0,s[d.k]+d.d*(d.k==='w'?2.5:1)))});paint(l,+d.i)},
-  ok(d){wake();let on,all;const l=editLog(l=>{const s=l.items[d.i].sets[d.j];on=s.ok=!s.ok;all=l.items.every(i=>i.sets.every(s=>s.ok))});
-    if(on&&!all){const len=plan()[ui.split].find(e=>e.id===l.items[d.i].id)?.t||0;ui.rest=len?{end:Date.now()+len*1000,len,said:len}:null;if(len)say('휴식 '+dur(len))}else{ui.rest=null;hush()}
+  ok(d){wake();let on,all;ui.workSp=ui.split;ui.workId=session(ui.split).log.items[d.i].id;const l=editLog(l=>{const s=l.items[d.i].sets[d.j];on=s.ok=!s.ok;all=l.items.every(i=>i.sets.every(s=>s.ok))});
+    if(on&&!all){const len=plan()[ui.split].find(e=>e.id===l.items[d.i].id)?.t||0;ui.rest=len?{end:Date.now()+len*1000,len,said:len,...pack(nextSet(l,+d.i))}:null;if(len)say('휴식 '+dur(len))}else{ui.rest=null;hush()}
     if(on&&all){toast('오늘 루틴 완료! 수고했어요');say('오늘 루틴 완료. 수고했어요')}local();render();tick();document.querySelector(`[data-a=ok][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({preventScroll:true})},
   more(d){editLog(l=>{const a=l.items[d.i].sets;a.push({...a.at(-1),ok:false})});render()},
   less(d){const {id}=session(ui.split),b=S.logs[id]&&copy(S.logs[id]);editLog(l=>l.items[d.i].sets.pop());render();toast('세트를 뺐어요',()=>{if(b)put(id,b);else{delete S.logs[id];mark(id)}})},
@@ -783,7 +832,7 @@ const A={
     if(!cars().includes(n))editCars(c=>c.push(n));ui.car.k=n;ui.car.cn='';local();render();toast(n+' 추가했어요')},
   kdel(){const b=S.plan&&copy(S.plan),k=ui.car.k;editCars(c=>c.splice(c.indexOf(k),1));render();toast(k+' 뺐어요',()=>{back(b);ui.car.k=k})},
   pick(d){ui.car.en=d.v;A.xadd()},
-  rm(){ui.rest.end-=15000;tick();local()},rp(){ui.rest.end+=15000;ui.rest.len+=15;tick();local()},voice(){if(!syn){toast('이 브라우저는 음성 안내를 지원하지 않아요');return}ui.voice=ui.voice===false;local();tick();if(ui.voice)say('음성 안내를 켰어요');else hush()},
+  rm(){ui.rest.end-=15000;ui.rest.len=Math.max(1,ui.rest.len-15);tick();local()},rp(){ui.rest.end+=15000;ui.rest.len+=15;tick();local()},voice(){if(!syn){toast('이 브라우저는 음성 안내를 지원하지 않아요');return}ui.voice=ui.voice===false;local();tick();if(ui.voice)say('음성 안내를 켰어요');else hush()},
   rx(){ui.rest=null;hush();tick();local()},
   undo(){undo?.();undo=null;$('toast').hidden=true;render()}
 };
