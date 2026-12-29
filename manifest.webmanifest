@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "운동 도우미",
+  "short_name": "운동 도우미",
+  "description": "세트 기록, 휴식 타이머, 동작 그림이 있는 헬스장 운동 도우미",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f3f5",
+  "theme_color": "#f3f3f5",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
