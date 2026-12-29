@@ -19,6 +19,7 @@ let rest=null,job=null;
 const O={icon:'icon-192.png',lang:'ko'},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shown=async()=>(await self.clients.matchAll({type:'window',includeUncontrolled:true})).some(c=>c.visibilityState==='visible');
 const close=async tag=>(await self.registration.getNotifications({tag})).forEach(n=>n.close());
+const hms=t=>new Date(t).toLocaleTimeString('ko-KR',{hour12:false});
 const left=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const info=r=>[r.next,r.load].filter(Boolean).join(' · ');
 const from=m=>({end:m.end,next:String(m.next||''),load:String(m.load||'')});
@@ -34,7 +35,7 @@ async function run(){
     if(ms<=0){await finish(r);break}
     if(await shown()){if(last){last=0;await close('rest')}}
     else if(!last||Date.now()-last>=(ms<11000?1000:5000)-50){last=Date.now();
-      if(rest===r)await self.registration.showNotification('휴식 '+left(r.end-Date.now())+' 남음',{...O,tag:'rest',silent:true,body:(info(r)?info(r)+'\n':'')+new Date(r.end).toLocaleTimeString('ko-KR')+'에 끝나요',actions:[{action:'add',title:'+15초'},{action:'end',title:'휴식 끝내기'}]})}
+      if(rest===r)await self.registration.showNotification(hms(r.end)+'까지 휴식',{...O,tag:'rest',silent:true,timestamp:r.end,body:(info(r)?info(r)+'\n':'')+left(r.end-Date.now())+' 남음 ('+hms(Date.now())+' 기준)',actions:[{action:'add',title:'+15초'},{action:'end',title:'휴식 끝내기'}]})}
     await wait(Math.min(1000,Math.max(20,r.end-Date.now())));
   }
   if(!rest||rest.done)await close('rest');
