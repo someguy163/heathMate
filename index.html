@@ -76,6 +76,11 @@ textarea{width:100%;height:110px;margin-top:10px;border:0;border-radius:14px;pad
 .inst{margin-top:12px}main .inst p{margin-top:6px;font-size:15px;word-break:keep-all}
 .bg{margin-top:12px}.tog{display:flex;align-items:center;gap:14px;width:100%;text-align:start;margin-top:10px;padding:12px 14px}.tog span{flex:1;word-break:keep-all}.tog small{display:block;font-size:14px;font-weight:400;color:var(--mute);line-height:1.4;margin-top:2px}
 .tog i{flex:none;width:50px;height:30px;border-radius:15px;background:light-dark(#8b8b95,#5a5a63);padding:3px;transition:background .2s}.tog i::after{content:'';display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}.tog[aria-checked=true] i{background:var(--c)}.tog[aria-checked=true] i::after{transform:translateX(20px)}
+.memo{display:block;width:100%;text-align:start;margin-top:10px;padding:10px 14px;background:color-mix(in srgb,var(--c) 14%,var(--card));font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.set.wu .step,.set.wu .ck{opacity:.8}.set.wu .step input{font-weight:500}.tool{background:var(--soft);border-radius:18px;padding:12px;margin-top:10px}.tool .chips button{background:var(--card)}.tool .chips [aria-pressed=true]{background:var(--ink)}
+.plates{display:flex;align-items:center;gap:3px;height:80px;margin-top:4px}.plates i{border-radius:4px;box-shadow:inset 0 0 0 1px #0003}.plates .rod{width:26px;height:9px;background:#8b8b95;border-radius:3px}
+.wk{display:grid;grid-template-columns:38px minmax(0,1fr) 54px 62px;align-items:center;gap:8px;margin-top:9px;font-size:15px}.wk>span:nth-child(n+3){text-align:end;white-space:nowrap}.trk{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}.trk i{display:block;height:100%;border-radius:7px;background:var(--c)}
+.wt{display:block;width:100%;margin-top:10px}.wt text{font-size:13px;fill:var(--mute)}
 #abox{scroll-margin-top:12px}#sug{margin-top:10px;max-height:348px;overflow-y:auto;overscroll-behavior:contain}
 .op{--m0:light-dark(#d3d3da,#4a4a53);display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:6px 8px;background:none;text-align:start}
 .op:hover,.op:focus-visible{background:var(--soft)}.op:focus-visible{outline-offset:-3px}.op svg{height:50px;width:42px;flex:none}.op span{flex:1;line-height:1.3}.op b{font-weight:700;word-break:keep-all}.op small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
@@ -619,11 +624,12 @@ const ago=s=>{const n=Math.round((toD(ymd(new Date()))-toD(s))/864e5);return n<=
 const md=s=>{const d=toD(s);return d.getMonth()+1+'/'+d.getDate()};
 const num=v=>Math.max(0,parseFloat(String(v).replace(',','.'))||0);
 const plan=()=>S.plan?.splits?{...BASE,...S.plan.splits}:BASE,cars=()=>S.plan?.cardio?.length?S.plan.cardio:CARDIO;
-const has=l=>(l.items||[]).some(i=>i.sets.some(s=>s.ok))||(l.cardio||[]).length>0;
+const real=s=>s.ok&&!s.wu;
+const has=l=>(l.items||[]).some(i=>i.sets.some(real))||(l.cardio||[]).length>0;
 const logs=()=>Object.entries(S.logs).map(([id,l])=>({id,...l})).filter(has).sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:b.t-a.t);
 // 자정을 넘겨도 3시간 안이면 같은 운동으로 이어감
 const sid=sp=>{const l=logs().find(l=>l.split===sp&&Date.now()-l.t<108e5);return (l?l.date:ymd(new Date()))+'_'+sp};
-const lastOf=(ex,not)=>{for(const l of logs()){if(l.id===not)continue;const i=l.items.find(i=>i.id===ex),s=i?.sets.filter(s=>s.ok);if(s?.length)return{date:l.date,sets:s}}};
+const lastOf=(ex,not)=>{for(const l of logs()){if(l.id===not)continue;const i=l.items.find(i=>i.id===ex),s=i?.sets.filter(real);if(s?.length)return{date:l.date,sets:s}}};
 function session(sp){
   const id=sid(sp),l=S.logs[id],old=l?.items||[],items=(plan()[sp]||[]).map(e=>{
     const o=old.find(i=>i.id===e.id);if(o)return{...copy(o),n:e.n};
@@ -647,6 +653,45 @@ const tabs=()=>`<div class="tabs">${Object.entries(SP).map(([k,v])=>`<button cla
 let drag=null;
 const sortBtn=()=>plan()[spNow()].length>1?`<button class="wide sortb" data-a="sort">순서 바꾸기</button>`:'';
 const sortView=()=>`<section><div class="head"><h2>순서 바꾸기</h2><button class="main" data-a="sort">완료</button></div><p class="mute">왼쪽 손잡이를 끌거나 화살표를 누르세요. 바로 저장돼요.</p><div id="so">${plan()[spNow()].map((e,i,a)=>`<div class="so" data-id="${esc(e.id)}"><span class="hd" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h14M3 10h14M3 14h14"/></svg></span><b>${esc(e.n)}</b><button data-a="mv" data-i="${i}" data-d="-1" aria-label="${esc(e.n)} 위로" ${i?'':'disabled'}>↑</button><button data-a="mv" data-i="${i}" data-d="1" aria-label="${esc(e.n)} 아래로" ${i<a.length-1?'':'disabled'}>↓</button></div>`).join('')}</div></section>`;
+const exOf=id=>plan()[spNow()].find(e=>e.id===id),stepOf=e=>e?.st||2.5;
+const setEx=(id,f)=>editPlan(a=>{const e=a.find(e=>e.id===id);if(e)f(e)});
+// 최고 기록: 전에 한 적이 있고, 더 무겁거나 그 무게 이상에서 가장 많은 횟수일 때
+function isBest(id,log,i,j){
+  const it=log.items[i],s=it.sets[j];if(s.wu||!s.r)return false;
+  const old=logs().filter(l=>l.id!==id&&l.date<=log.date).flatMap(l=>l.items.find(x=>x.id===it.id)?.sets.filter(real)||[]);if(!old.length)return false;
+  const all=[...old,...it.sets.filter((q,k)=>k!==j&&real(q))];
+  return s.w>Math.max(...all.map(q=>q.w))||s.r>Math.max(0,...all.filter(q=>q.w>=s.w).map(q=>q.r))&&all.some(q=>q.w===s.w);
+}
+const PLATES=[20,15,10,5,2.5,1.25],PC={20:'#2563eb',15:'#ffc21a',10:'#0f7f4b',5:'#e8e8ec',2.5:'#e0322a',1.25:'#9a9aa6'};
+const barbell=n=>!/덤벨|머신|케이블|펙덱|맨몸|점프|월 싯|푸시업|플라이|랫|시티드 로우|티바|원암|스위스|박스 점프|리버스 크런치|레그|해머|인버티드|체스트|고블릿|불가리안|핵|브이/.test(n)&&/바벨|벤치프레스|스쿼트|데드|오버헤드 프레스|밀리터리|푸시 프레스|플로어|굿모닝|힙 쓰러스트|이지바|스컬|라잉|클린|스러스터|업라이트|랙 풀|펜들레이|슈러그|드래그/.test(n);
+function plates(w,bar){let left=Math.round((w-bar)/2*100)/100;const out=[];for(const p of PLATES)while(left>=p-1e-9){out.push(p);left=Math.round((left-p)*100)/100}return{out,left}}
+function plateBody(x,e){
+  const bar=e?.bar??20,s=x.sets.find(q=>!q.ok)||x.sets.at(-1),{out,left}=plates(s.w,bar),cnt=PLATES.map(p=>[p,out.filter(q=>q===p).length]).filter(q=>q[1]);
+  return`<p><b>${s.w}kg${s.wu?' 웜업':''}</b> ${s.w<bar?`바가 ${bar}kg이라 바보다 가벼워요`:!out.length&&!left?'바만 들면 돼요':'한쪽에 '+(cnt.map(([p,n])=>`${p}kg ${n}장`).join(', ')||'끼울 원판 없음')}${s.w>=bar&&left?` (양쪽 합쳐 ${left*2}kg은 못 맞춰요)`:''}</p>
+  <div class="plates" aria-hidden="true"><i class="rod"></i>${out.map(p=>`<i style="height:${26+p*2.4}px;background:${PC[p]};width:${p>=10?16:11}px"></i>`).join('')}<i class="rod" style="flex:1"></i></div>`;
+}
+const plateBox=(x,i,e)=>`<div class="tool"><div id="pl-${i}">${plateBody(x,e)}</div><div class="row chips">${[20,15,10,0].map(b=>`<button data-a="bar" data-v="${esc(x.id)}" data-b="${b}" ${press((e?.bar??20)===b)}>${b?'바 '+b+'kg':'바 무게 빼기'}</button>`).join('')}</div></div>`;
+const memoBox=(x,e)=>!e?'':ui.memo===x.id?`<div class="add"><input id="note-${esc(x.id)}" data-note="${esc(x.id)}" data-go="memo" maxlength="100" autocomplete="off" placeholder="예: 의자 4칸, 손잡이 넓게" aria-label="${esc(x.n)} 메모" value="${esc(e.note)}"><button class="main" data-a="memo">완료</button></div>`:e.note?`<button class="memo" data-a="memo" data-v="${esc(x.id)}"><b>메모</b> ${esc(e.note)}</button>`:'';
+const DAY=864e5;
+function bkCard(){
+  const a=logs();if(!a.length)return'';const from=ui.bk||toD(a.at(-1).date).getTime(),d=Math.floor((Date.now()-from)/DAY);
+  return d<14||Date.now()<(ui.bkLater||0)?'':`<section class="inst"><h2>기록을 백업할 때예요</h2><p>${ui.bk?`마지막 백업이 ${d}일 전이에요.`:'아직 백업한 적이 없어요.'} 기록은 이 폰에만 있어요.</p><div class="row"><button class="main" data-a="bout">지금 백업하기</button><button data-a="bklater">3일 뒤에</button></div></section>`;
+}
+// 이번 주 부위별 세트와 몸무게
+const PART={'가슴':'chest uc','등':'lat trap lb','어깨':'fd sd rd','이두':'bi fa','삼두':'tri','하체':'quad ham glu calf add','복근':'abs ob'},PCL={'가슴':'push','삼두':'push','등':'pull','이두':'pull','어깨':'sho','하체':'leg','복근':'car'};
+function weekBox(){
+  const n=new Date(),mon=k=>ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7-7*k)),m={};ROT.forEach(k=>plan()[k].forEach(e=>m[e.id]=e.m));
+  const cnt=(a,b)=>{const o={};logs().filter(l=>l.date>=a&&(!b||l.date<b)).forEach(l=>l.items.forEach(i=>{const c=i.sets.filter(real).length,t=c&&target(m[i.id],i.n);if(t)for(const[k,v]of Object.entries(PART))if(t[0].some(x=>v.split(' ').includes(x)))o[k]=(o[k]||0)+c}));return o};
+  const a=cnt(mon(0)),b=cnt(mon(1),mon(0)),mx=Math.max(1,...Object.values(a),...Object.values(b));
+  return`<section><h2>이번 주 부위별 세트</h2><p class="mute">주로 쓰는 부위 기준이고 웜업은 빼고 세요.</p>${Object.keys(PART).map(k=>`<div class="wk ${PCL[k]}"><b>${k}</b><span class="trk"><i style="width:${(a[k]||0)/mx*100}%"></i></span><span><b>${a[k]||0}</b>세트</span><span class="mute">지난주 ${b[k]||0}</span></div>`).join('')}</section>`;
+}
+function bodyBox(){
+  const e=Object.entries(S.weight||{}).sort((a,b)=>a[0]<b[0]?-1:1),v=e.slice(-30),l=v.at(-1),f=v[0];let g='';
+  if(v.length>1){const ws=v.map(x=>x[1]),lo=Math.min(...ws),hi=Math.max(...ws),sp=hi-lo||1,t0=toD(f[0]),t1=toD(l[0]),X=d=>14+(toD(d)-t0)/((t1-t0)||1)*284,Y=w=>hi===lo?55:92-(w-lo)/sp*68,P=v.map(x=>X(x[0]).toFixed(1)+' '+Y(x[1]).toFixed(1));
+    g=`<svg class="wt" viewBox="0 0 312 124" role="img" aria-label="몸무게 ${md(f[0])} ${f[1]}kg에서 ${md(l[0])} ${l[1]}kg"><path d="M${P.join('L')}" fill="none" stroke="var(--c)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P.at(-1).split(' ')[0]}" cy="${P.at(-1).split(' ')[1]}" r="5" fill="var(--c)"/><text x="4" y="12">${hi!==lo?'최고 '+hi+'kg · 최저 '+lo+'kg':hi+'kg'}</text><text x="4" y="118">${md(f[0])}</text><text x="308" y="118" text-anchor="end">${md(l[0])}</text></svg>`}
+  const d=v.length>1?Math.round((l[1]-f[1])*10)/10:0;
+  return`<section><div class="head"><h2>몸무게</h2>${l?`<span><b>${l[1]}kg</b> <span class="mute">${ago(l[0])}</span></span>`:''}</div>${g}${v.length>1?`<p class="mute">${md(f[0])}부터 ${d>0?'+':''}${d}kg</p>`:''}<div class="add"><input id="bw" data-go="bwadd" inputmode="decimal" autocomplete="off" placeholder="오늘 몸무게 (kg)" aria-label="오늘 몸무게"><button class="main" data-a="bwadd">기록</button></div>${l?'<div class="row"><button data-a="bwdel">마지막 기록 지우기</button></div>':''}</section>`;
+}
 function today(){
   const {id,log}=session(ui.split),lc=logs().find(l=>l.cardio?.length);
   const cards=ui.split==='car'?'':log.items.map((x,i)=>{
@@ -654,15 +699,16 @@ function today(){
     const top=p?Math.max(...p.sets.map(s=>s.w)):0,up=p&&top>0&&p.sets.length>=e.s&&p.sets.every(s=>s.w===top&&s.r>=e.r);
     return`<section><div class="head"><h2>${esc(x.n)}</h2><span class="mute">${e.s}세트 × ${e.r}회</span></div>
     <p class="mute">${p?`${ago(p.date)} ${p.sets.map(fmt).join(', ')}`:'첫 기록이에요. 무게를 넣고 시작하세요'}</p>
+    ${memoBox(x,exOf(x.id))}
     ${figure(e.m,x.n)||`<div class="row"><button data-a="view" data-v="plan">타겟 부위 고르기</button></div>`}
     ${how(x)}
-    ${up?`<p class="tip">지난번 목표를 다 채웠어요. ${top+2.5}kg에 도전해볼까요?</p>`:''}
+    ${up?`<p class="tip">지난번 목표를 다 채웠어요. ${top+stepOf(exOf(x.id))}kg에 도전해볼까요?</p>`:''}
     <div class="set unit"><span></span><span>kg</span><span>회</span><span>완료</span></div>
-    ${x.sets.map((s,j)=>`<div class="set"><b>${j+1}</b>${steps('w',i,j,s.w,j+1+'세트 무게')}${steps('r',i,j,s.r,j+1+'세트 횟수')}<button class="ck" data-a="ok" data-i="${i}" data-j="${j}" ${press(s.ok)} aria-label="${j+1}세트 완료">${s.ok?'✓':''}</button></div>`).join('')}
-    <div class="row"><button data-a="more" data-i="${i}">세트 추가</button>${x.sets.length>1?`<button data-a="less" data-i="${i}">마지막 세트 빼기</button>`:''}<button data-a="xdel" data-i="${i}" aria-label="${esc(x.n)} 운동 빼기">운동 빼기</button></div></section>`}).join('')+addBox();
+    ${x.sets.map((s,j)=>`<div class="set${s.wu?' wu':''}"><b>${s.wu?'웜':s.pr?'★':x.sets.slice(0,j+1).filter(q=>!q.wu).length}</b>${steps('w',i,j,s.w,j+1+'세트 무게')}${steps('r',i,j,s.r,j+1+'세트 횟수')}<button class="ck" data-a="ok" data-i="${i}" data-j="${j}" ${press(s.ok)} aria-label="${j+1}세트 완료">${s.ok?'✓':''}</button></div>`).join('')}
+    <div class="row"><button data-a="more" data-i="${i}">세트 추가</button>${x.sets.filter(q=>!q.wu).length>1?`<button data-a="less" data-i="${i}">세트 빼기</button>`:''}<button data-a="warm" data-i="${i}">${x.sets.some(q=>q.wu)?'웜업 빼기':'웜업 추가'}</button>${barbell(x.n)?`<button data-a="plate" data-v="${esc(x.id)}" aria-expanded="${ui.plate===x.id}">원판 계산</button>`:''}${exOf(x.id)&&!exOf(x.id).note&&ui.memo!==x.id?`<button data-a="memo" data-v="${esc(x.id)}">메모 추가</button>`:''}<button data-a="xdel" data-i="${i}" aria-label="${esc(x.n)} 운동 빼기">운동 빼기</button></div>${ui.plate===x.id&&barbell(x.n)?plateBox(x,i,exOf(x.id)):''}</section>`}).join('')+addBox();
   const c=ui.car;if(!cars().includes(c.k))c.k=cars()[0];
   if(ui.sort&&ui.split!=='car')return tabs()+sortView();
-  return install()+bgCard()+tabs()+(ui.split==='car'?'':sortBtn())+cards+`<section><div class="head"><h2>유산소</h2><span class="mute">${lc?'마지막 '+ago(lc.date):'아직 기록 없음'}</span></div>
+  return install()+bkCard()+bgCard()+tabs()+(ui.split==='car'?'':sortBtn())+cards+`<section><div class="head"><h2>유산소</h2><span class="mute">${lc?'마지막 '+ago(lc.date):'아직 기록 없음'}</span></div>
   ${log.cardio.map((v,i)=>`<div class="li"><b>${esc(v.k)} ${v.m}분${v.g?' · 경사 '+v.g+'%':''}${v.d?' · '+v.d+'km':''}</b><button data-a="cdel" data-i="${i}">지우기</button></div>`).join('')}
   <div class="row chips">${cars().map(k=>`<button data-a="ck" data-v="${esc(k)}" ${press(c.k===k)}>${esc(k)}</button>`).join('')}</div>
   <div class="grid"><label>시간(분)<input id="cm" data-c="m" inputmode="numeric" value="${esc(c.m)}"></label><label>거리(km, 선택)<input id="cd" data-c="d" inputmode="decimal" value="${esc(c.d)}"></label>${c.k==='인클라인'?`<label>경사(%, 선택)<input id="cg" data-c="g" inputmode="decimal" value="${esc(c.g)}"></label>`:''}</div>
@@ -670,7 +716,7 @@ function today(){
   <details id="cedit" ${ui.cedit?'open':''}><summary>유산소 종류 추가·빼기</summary><div class="add"><input id="cn" data-c="cn" data-go="kadd" maxlength="20" autocomplete="off" placeholder="예: 줄넘기" aria-label="추가할 유산소 이름" value="${esc(c.cn)}"><button class="main" data-a="kadd">추가</button></div>${cars().length>1?`<div class="row"><button data-a="kdel">선택한 ‘${esc(c.k)}’ 빼기</button></div>`:''}</details></section>`;
 }
 // 옮길 내용 전부: 부위별 운동과 루틴, 유산소 종류, 날짜별 기록, 음성 설정
-const allData=()=>JSON.stringify({app:'gym-helper',v:1,plan:{splits:plan(),cardio:cars()},logs:S.logs,voice:ui.voice!==false});
+const allData=()=>JSON.stringify({app:'gym-helper',v:1,plan:{splits:plan(),cardio:cars()},logs:S.logs,weight:S.weight||{},voice:ui.voice!==false});
 const amount=(p,l)=>`운동 ${ROT.reduce((a,k)=>a+(p?.splits?.[k]?.length||0),0)}개, 유산소 ${p?.cardio?.length||0}종류, 기록 ${Object.values(l).filter(has).length}개`;
 const alone=()=>!!NA||matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 let prompt0=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt0=e;if(!drag&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))render()});
@@ -680,43 +726,47 @@ const backup=()=>`<section><h2>기록 백업</h2><p class="mute">운동, 루틴,
 // 불러온 파일은 형식을 확인하고 필요한 값만 가져옴
 function clean(d){
   const str=(v,n)=>String(v??'').slice(0,n),id=v=>/^[\w-]{1,40}$/.test(v)?String(v):null,int=(v,a,b)=>Math.min(b,Math.max(a,Math.round(num(v)))),arr=v=>Array.isArray(v)?v:[];
-  if(d?.S?.logs)d={app:'gym-helper',plan:d.S.plan,logs:d.S.logs,voice:d.ui?.voice}; // 예전 버전의 저장 내용 그대로
+  if(d?.S?.logs)d={app:'gym-helper',plan:d.S.plan,logs:d.S.logs,weight:d.S.weight,voice:d.ui?.voice}; // 예전 버전의 저장 내용 그대로
   if(d?.app!=='gym-helper'||typeof d.logs!=='object'||!d.logs)throw 0;
   const logs={};for(const [k,l] of Object.entries(d.logs)){if(!/^\d{4}-\d\d-\d\d_(push|pull|sho|leg|car)$/.test(k)||!l)continue;
-    logs[k]={date:k.slice(0,10),split:k.slice(11),t:num(l.t),items:arr(l.items).filter(i=>id(i?.id)).map(i=>({id:id(i.id),n:str(i.n,40),sets:arr(i.sets).slice(0,50).map(s=>({w:num(s?.w),r:int(s?.r,0,9999),ok:!!s?.ok}))})).filter(i=>i.sets.length),cardio:arr(l.cardio).map(c=>({k:str(c?.k,20),m:num(c?.m),d:num(c?.d),g:num(c?.g)}))}}
-  let plan=null;if(d.plan){plan={t:Date.now()};if(d.plan.splits){plan.splits={};for(const k of ROT)if(Array.isArray(d.plan.splits[k]))plan.splits[k]=d.plan.splits[k].filter(e=>id(e?.id)).map(e=>({id:id(e.id),n:str(e.n,40)||'운동',s:int(e.s,1,12),r:int(e.r,1,999),t:int(e.t,0,999),...(MN[e.m]?{m:e.m}:{})}))}
+    logs[k]={date:k.slice(0,10),split:k.slice(11),t:num(l.t),items:arr(l.items).filter(i=>id(i?.id)).map(i=>({id:id(i.id),n:str(i.n,40),sets:arr(i.sets).slice(0,50).map(s=>({w:num(s?.w),r:int(s?.r,0,9999),ok:!!s?.ok,...(s?.wu?{wu:true}:{}),...(s?.pr?{pr:true}:{})}))})).filter(i=>i.sets.length),cardio:arr(l.cardio).map(c=>({k:str(c?.k,20),m:num(c?.m),d:num(c?.d),g:num(c?.g)}))}}
+  let plan=null;if(d.plan){plan={t:Date.now()};if(d.plan.splits){plan.splits={};for(const k of ROT)if(Array.isArray(d.plan.splits[k]))plan.splits[k]=d.plan.splits[k].filter(e=>id(e?.id)).map(e=>({id:id(e.id),n:str(e.n,40)||'운동',s:int(e.s,1,12),r:int(e.r,1,999),t:int(e.t,0,999),...(MN[e.m]?{m:e.m}:{}),...(e.note?{note:str(e.note,100)}:{}),...(num(e.st)>0?{st:Math.min(20,num(e.st))}:{}),...([0,10,15,20].includes(e.bar)?{bar:e.bar}:{})}))}
     if(arr(d.plan.cardio).length)plan.cardio=d.plan.cardio.map(c=>str(c,20)).filter(Boolean)}
-  return{logs,plan,voice:d.voice};
+  const weight={};for(const[k,w]of Object.entries(d.weight||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&num(w)>=20&&num(w)<=400)weight[k]=num(w);
+  return{logs,plan,weight,voice:d.voice};
 }
 async function restore(f){
   try{const d=clean(JSON.parse(typeof f==='string'?f:await f.text())),old=copy(S),v0=ui.voice;
     for(const [k,l] of Object.entries(d.logs))if(!S.logs[k]||S.logs[k].t<l.t)S.logs[k]=l;
-    if(d.plan)S.plan=d.plan;if(typeof d.voice==='boolean')ui.voice=d.voice;ui.paste=false;local();render();toast(amount({splits:plan(),cardio:cars()},d.logs)+' 가져왔어요',()=>{S=old;ui.voice=v0;local()})}
+    if(d.plan)S.plan=d.plan;S.weight={...S.weight,...d.weight};if(typeof d.voice==='boolean')ui.voice=d.voice;ui.paste=false;local();render();toast(amount({splits:plan(),cardio:cars()},d.logs)+' 가져왔어요',()=>{S=old;ui.voice=v0;local()})}
   catch{toast('운동 도우미의 기록이 아니에요. 전체가 복사됐는지 확인하세요')}
 }
 function history(){
   const all=logs(),n=new Date(),m=new Date(n.getFullYear(),n.getMonth()+ui.month,1),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),t=ymd(n);
   let cells=[...'일월화수목금토'].map(d=>`<span class="mute">${d}</span>`).join('')+'<span></span>'.repeat(m.getDay());
   for(let d=1;d<=days;d++){const k=ymd(new Date(m.getFullYear(),m.getMonth(),d)),got=new Set();
-    all.filter(l=>l.date===k).forEach(l=>{if(l.items.some(i=>i.sets.some(s=>s.ok)))got.add(l.split);if(l.cardio?.length)got.add('car')});
+    all.filter(l=>l.date===k).forEach(l=>{if(l.items.some(i=>i.sets.some(real)))got.add(l.split);if(l.cardio?.length)got.add('car')});
     cells+=`<div class="${got.size?'d ':''}${k===t?'now':''}">${d}${[...got].map(g=>`<b class="${g}">${SP[g]?.[1]||''}</b>`).join('')}</div>`}
-  const names={};[...all].reverse().forEach(l=>l.items.forEach(i=>{if(i.sets.some(s=>s.ok&&s.w))names[i.id]=i.n}));
+  const names={};[...all].reverse().forEach(l=>l.items.forEach(i=>{if(i.sets.some(s=>real(s)&&s.w))names[i.id]=i.n}));
   const ids=Object.keys(names);if(!ids.includes(ui.pick))ui.pick=ids[0]||null;
-  const pts=all.flatMap(l=>{const i=l.items.find(i=>i.id===ui.pick),w=i?Math.max(0,...i.sets.filter(s=>s.ok).map(s=>s.w)):0;return w?[{d:l.date,w}]:[]}).slice(0,8).reverse(),mx=Math.max(1,...pts.map(p=>p.w));
+  const pts=all.flatMap(l=>{const i=l.items.find(i=>i.id===ui.pick),w=i?Math.max(0,...i.sets.filter(real).map(s=>s.w)):0;return w?[{d:l.date,w}]:[]}).slice(0,8).reverse(),mx=Math.max(1,...pts.map(p=>p.w));
   return`<section><div class="head"><h2>${m.getFullYear()}년 ${m.getMonth()+1}월</h2><span><button data-a="mon" data-d="-1" aria-label="이전 달">←</button> <button data-a="mon" data-d="1" aria-label="다음 달" ${ui.month>=0?'disabled style="opacity:.35"':''}>→</button></span></div><div class="cal">${cells}</div></section>
+  ${weekBox()}
   <section><h2>종목별 최고 무게</h2>${ids.length?`<div class="row"><select id="pick" aria-label="종목">${ids.map(i=>`<option value="${esc(i)}" ${i===ui.pick?'selected':''}>${esc(names[i])}</option>`).join('')}</select></div>${pts.map(p=>`<div class="bar"><span>${md(p.d)}</span><span><i style="display:block;width:max(${p.w/mx*100}%,64px)">${p.w}kg</i></span></div>`).join('')}`:'<p class="mute">무게를 기록한 세트를 완료하면 변화가 여기에 쌓여요.</p>'}</section>
-  <section><h2>지난 운동</h2>${all.length?all.slice(0,60).map(l=>{const done=l.items.map(i=>({n:i.n,s:i.sets.filter(s=>s.ok)})).filter(i=>i.s.length),vol=done.flatMap(i=>i.s).reduce((a,s)=>a+s.w*s.r,0);
-    return`<div style="padding-block:14px"><div class="li"><span><b>${md(l.date)}</b> <span class="tag ${esc(l.split)}">${SP[l.split]?.[0]||''}</span> ${vol?`<span class="mute">총 ${Math.round(vol).toLocaleString()}kg</span>`:''}</span><button data-a="ldel" data-v="${esc(l.id)}">지우기</button></div>${done.map(i=>`<p><b>${esc(i.n)}</b> <span class="mute">${i.s.map(fmt).join(', ')}</span></p>`).join('')}${(l.cardio||[]).map(c=>`<p><b>${esc(c.k)}</b> <span class="mute">${c.m}분${c.g?', 경사 '+c.g+'%':''}${c.d?', '+c.d+'km':''}</span></p>`).join('')}</div>`}).join(''):'<p class="mute">세트를 완료하면 날짜별로 정리돼요.</p>'}</section>${backup()}`;
+  ${bodyBox()}
+  <section><h2>지난 운동</h2>${all.length?all.slice(0,60).map(l=>{const done=l.items.map(i=>({n:i.n,s:i.sets.filter(s=>s.ok)})).filter(i=>i.s.length),vol=done.flatMap(i=>i.s).filter(real).reduce((a,s)=>a+s.w*s.r,0);
+    return`<div style="padding-block:14px"><div class="li"><span><b>${md(l.date)}</b> <span class="tag ${esc(l.split)}">${SP[l.split]?.[0]||''}</span> ${vol?`<span class="mute">총 ${Math.round(vol).toLocaleString()}kg</span>`:''}</span><button data-a="ldel" data-v="${esc(l.id)}">지우기</button></div>${done.map(i=>`<p><b>${esc(i.n)}</b> <span class="mute">${i.s.map(s=>(s.wu?'웜업 ':'')+fmt(s)+(s.pr?' ★':'')).join(', ')}</span></p>`).join('')}${(l.cardio||[]).map(c=>`<p><b>${esc(c.k)}</b> <span class="mute">${c.m}분${c.g?', 경사 '+c.g+'%':''}${c.d?', '+c.d+'km':''}</span></p>`).join('')}</div>`}).join(''):'<p class="mute">세트를 완료하면 날짜별로 정리돼요.</p>'}</section>${backup()}`;
 }
 function planView(){
   const sp=ui.split==='car'?'push':ui.split;
   return`<div class="tabs" style="grid-template-columns:repeat(4,1fr)">${ROT.map(k=>`<button class="${k}" data-a="split" data-v="${k}" ${press(sp===k)}>${SP[k][0]}</button>`).join('')}</div>
   ${ui.sort?sortView():sortBtn()+plan()[sp].map((e,i)=>`<section><label>운동 이름<input id="p-n-${e.id}" data-p="n" data-i="${i}" value="${esc(e.n)}"></label><div class="ed">${[['s','세트'],['r','횟수'],['t','휴식(초)']].map(([k,l])=>`<label>${l}<input id="p-${k}-${e.id}" data-p="${k}" data-i="${i}" inputmode="numeric" value="${e[k]}"></label>`).join('')}</div>
+  <label style="margin-top:8px">무게 단위 (+, − 버튼)<select id="p-st-${e.id}" data-p="st" data-i="${i}">${[.5,1,1.25,2,2.5,4,5,10].map(v=>`<option value="${v}" ${stepOf(e)===v?'selected':''}>${v}kg씩</option>`).join('')}</select></label><label style="margin-top:8px">메모<input id="p-note-${e.id}" data-note="${e.id}" maxlength="100" autocomplete="off" placeholder="예: 의자 4칸, 손잡이 넓게" value="${esc(e.note)}"></label>
   <label style="margin-top:8px">타겟 부위<select id="p-m-${e.id}" data-p="m" data-i="${i}"><option value="">자동${target('',e.n)?' ('+target('',e.n)[0].map(k=>MN[k]).join(', ')+')':' (이름으로 못 찾았어요)'}</option>${Object.entries(MN).map(([k,v])=>`<option value="${k}" ${e.m===k?'selected':''}>${v}</option>`).join('')}</select></label>${figure(e.m,e.n)}
   <div class="row"><button data-a="pdel" data-i="${i}">빼기</button></div></section>`).join('')+addBox()+bgCard(1)}`;
 }
 function head(){
-  const sp=ui.view==='plan'&&ui.split==='car'?'push':ui.split,{log}=session(sp),sets=log.items.flatMap(i=>i.sets),ok=sets.filter(s=>s.ok).length,min=log.cardio.reduce((a,c)=>a+c.m,0),car=sp==='car';
+  const sp=ui.view==='plan'&&ui.split==='car'?'push':ui.split,{log}=session(sp),sets=log.items.flatMap(i=>i.sets).filter(s=>!s.wu),ok=sets.filter(s=>s.ok).length,min=log.cardio.reduce((a,c)=>a+c.m,0),car=sp==='car';
   $('app').className=sp;$('title').textContent=ui.view==='log'?'운동 기록':ui.view==='plan'?'루틴 편집':SP[sp][0];
   const d=toD(log.date),all=logs(),mon=new Date(),st=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()-(mon.getDay()+6)%7),wk=new Set(all.filter(l=>l.date>=ymd(st)).map(l=>l.date)).size;
   $('sub').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일\n이번 주 ${wk}일 운동`;
@@ -751,7 +801,7 @@ const toSW=m=>{if(NA){if(m.type==='rest')NA.rest(m.end,m.next,m.load,ui.voice!==
   if(canNote())navigator.serviceWorker.ready.then(g=>g.active?.postMessage(m)).catch(()=>{})};
 let sig='',au=null,ping=0;
 // 지금 할 세트: 방금 하던 운동에 남은 세트가 있으면 그것부터
-const nextSet=(l,at=-1)=>{for(const i of[l.items[at],...l.items]){const k=i?i.sets.findIndex(s=>!s.ok):-1;if(k>=0){const s=i.sets[k];return{name:`${i.n} ${k+1}/${i.sets.length}세트`,load:`${s.w?s.w+'kg':'맨몸'} × ${s.r}회`}}}return null};
+const nextSet=(l,at=-1)=>{for(const i of[l.items[at],...l.items]){const k=i?i.sets.findIndex(s=>!s.ok):-1;if(k>=0){const s=i.sets[k],same=i.sets.filter(q=>!q.wu===!s.wu);return{name:`${i.n} ${s.wu?'웜업 ':''}${same.indexOf(s)+1}/${same.length}세트`,load:`${s.w?s.w+'kg':'맨몸'} × ${s.r}회`}}}return null};
 const working=()=>{if(!SP[ui.workSp])return null;const {log}=session(ui.workSp);return log.t&&Date.now()-log.t<108e5&&log.items.some(i=>i.sets.some(s=>s.ok))?nextSet(log,log.items.findIndex(i=>i.id===ui.workId)):null};
 // 휴식 길이만큼의 조용한 소리에 신호음을 넣음. 화면이 꺼져도 재생이 이어짐
 function restWav(sec){
@@ -793,9 +843,22 @@ function toast(m,f){undo=f||null;$('tmsg').textContent=m;$('toast').querySelecto
 const editPlan=f=>{const s=copy(plan());f(s[ui.split==='car'?'push':ui.split]);S.plan={...S.plan,splits:s,t:Date.now()};mark('plan')};
 const back=b=>{S.plan={...(b||{splits:copy(BASE)}),t:Date.now()};mark('plan')},editCars=f=>{const c=[...cars()];f(c);S.plan={...S.plan,cardio:c,t:Date.now()};mark('plan')};
 const editLog=f=>{const {id,log}=session(ui.split);f(log);put(id,log);return log};
-const setVal=(log,k,i,j,v)=>{const a=log.items[i].sets,old=a[j][k];a[j][k]=v;if(k==='w')for(let n=j+1;n<a.length&&!a[n].ok&&a[n].w===old;n++)a[n].w=v};
-const paint=(log,i,skip)=>log.items[i].sets.forEach((s,j)=>['w','r'].forEach(k=>{const e=$(k+'-'+i+'-'+j);if(e&&e!==skip)e.value=s[k]}));
+const setVal=(log,k,i,j,v)=>{const a=log.items[i].sets,old=a[j][k];a[j][k]=v;if(k==='w')for(let n=j+1;n<a.length&&!a[n].ok&&!a[n].wu===!a[j].wu&&a[n].w===old;n++)a[n].w=v};
+const paint=(log,i,skip)=>{const b=$('pl-'+i);if(b)b.innerHTML=plateBody(log.items[i],exOf(log.items[i].id));log.items[i].sets.forEach((s,j)=>['w','r'].forEach(k=>{const e=$(k+'-'+i+'-'+j);if(e&&e!==skip)e.value=s[k]}))};
 const A={
+  memo(d){const v=d?.v||null;ui.memo=ui.memo===v?null:v;local();render();if(ui.memo)$('note-'+ui.memo)?.focus()},
+  plate(d){ui.plate=ui.plate===d.v?null:d.v;local();render()},
+  bar(d){setEx(d.v,e=>e.bar=+d.b);render()},
+  warm(d){const {log}=session(ui.split),x=log.items[d.i],w=x.sets.find(q=>!q.wu)?.w||0,st=stepOf(exOf(x.id));
+    if(x.sets.some(q=>q.wu)){editLog(l=>{const y=l.items[d.i];y.sets=y.sets.filter(q=>!q.wu)});render();return}
+    if(!w){toast('본 세트 무게를 먼저 넣어주세요');return}
+    const add=[[.5,10],[.7,5],...(w>=60?[[.85,3]]:[])].map(([k,n])=>({w:Math.round(Math.round(w*k/st)*st*100)/100,r:n,ok:false,wu:true})).filter((q,i,a)=>q.w>0&&q.w<w&&(!i||q.w>a[i-1].w));
+    if(!add.length){toast('무게가 가벼워서 웜업이 필요 없어요');return}
+    editLog(l=>l.items[d.i].sets.unshift(...add));render();toast(`웜업 ${add.length}세트를 넣었어요`)},
+  bklater(){ui.bkLater=Date.now()+3*DAY;local();render()},
+  bwadd(){const w=Math.round(num($('bw').value)*10)/10;if(w<20||w>400){toast('몸무게를 kg으로 넣어주세요');$('bw').focus();return}
+    const b=copy(S.weight||{});S.weight={...b,[ymd(new Date())]:w};local();render();toast('몸무게를 기록했어요',()=>{S.weight=b;local()})},
+  bwdel(){const b=copy(S.weight||{}),k=Object.keys(b).sort().at(-1),c={...b};delete c[k];S.weight=c;local();render();toast(md(k)+' 몸무게를 지웠어요',()=>{S.weight=b;local()})},
   async note(){if(NA){if(noteOn()){ui.note=false;NA.stop()}else{ui.note=true;ui.bgSeen=true;if(!NA.allowed())NA.ask()}local();render();if(ui.rest)bgRest(ui.rest);return}
     if(noteOn()){ui.note=false;toSW({type:'stop'})}else{const p=await Notification.requestPermission();ui.note=true;ui.bgSeen=true;
       if(p==='granted')navigator.serviceWorker.ready.then(g=>g.showNotification('휴식 알림을 켰어요',{body:'앱을 나가면 남은 시간을 이렇게 알려드려요',icon:'icon-192.png',tag:'rest',silent:true})).catch(()=>{});else toast('알림이 허용되지 않았어요')}
@@ -807,17 +870,17 @@ const A={
   bin(){$('bfile').click()},
   pst(){ui.paste=!ui.paste;render();$('ptx')?.focus()},
   pin(){restore($('ptx').value.trim())},
-  async bout(){const name='운동기록-'+ymd(new Date())+'.json',text=allData(),f=new File([text],name,{type:'application/json'});
-    if(NA){NA.save(name,text);return}
-    if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('백업 파일을 만들었어요')},
+  async bout(){const name='운동기록-'+ymd(new Date())+'.json',text=allData(),done=()=>{ui.bk=Date.now();local();render()},f=new File([text],name,{type:'application/json'});
+    if(NA){NA.save(name,text);done();return}
+    if(ios&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});done();return}catch(e){if(e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000);done();toast('백업 파일을 만들었어요')},
   view(d){ui.view=d.v;ui.sort=false;render();scrollTo(0,0)},
   split(d){ui.split=d.v;render()},
-  st(d){const l=editLog(l=>{const s=l.items[d.i].sets[d.j];setVal(l,d.k,+d.i,+d.j,Math.max(0,s[d.k]+d.d*(d.k==='w'?2.5:1)))});paint(l,+d.i)},
-  ok(d){wake();let on,all;ui.workSp=ui.split;ui.workId=session(ui.split).log.items[d.i].id;const l=editLog(l=>{const s=l.items[d.i].sets[d.j];on=s.ok=!s.ok;all=l.items.every(i=>i.sets.every(s=>s.ok))});
-    if(on&&!all){const len=plan()[ui.split].find(e=>e.id===l.items[d.i].id)?.t||0;ui.rest=len?{end:Date.now()+len*1000,len,said:len,...pack(nextSet(l,+d.i))}:null;if(len)say('휴식 '+dur(len))}else{ui.rest=null;hush()}
-    if(on&&all){toast('오늘 루틴 완료! 수고했어요');say('오늘 루틴 완료. 수고했어요')}local();render();tick();document.querySelector(`[data-a=ok][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({preventScroll:true})},
-  more(d){editLog(l=>{const a=l.items[d.i].sets;a.push({...a.at(-1),ok:false})});render()},
+  st(d){const l=editLog(l=>{const s=l.items[d.i].sets[d.j];setVal(l,d.k,+d.i,+d.j,Math.max(0,Math.round((s[d.k]+d.d*(d.k==='w'?stepOf(exOf(l.items[d.i].id)):1))*100)/100))});paint(l,+d.i)},
+  ok(d){wake();let on,all,best;ui.workSp=ui.split;ui.workId=session(ui.split).log.items[d.i].id;const l=editLog(l=>{const s=l.items[d.i].sets[d.j];on=s.ok=!s.ok;best=on&&isBest(session(ui.split).id,l,+d.i,+d.j);if(best)s.pr=true;else delete s.pr;all=l.items.every(i=>i.sets.every(s=>s.ok))});
+    if(on&&!all){let len=plan()[ui.split].find(e=>e.id===l.items[d.i].id)?.t||0,wu=l.items[d.i].sets[d.j].wu;if(wu)len=Math.min(len,60);ui.rest=len?{end:Date.now()+len*1000,len,said:len,...pack(nextSet(l,+d.i))}:null;if(len||best)say((best?'최고 기록! ':'')+(len?'휴식 '+dur(len):''))}else{ui.rest=null;hush()}
+    if(on&&all){toast('오늘 루틴 완료! 수고했어요');say('오늘 루틴 완료. 수고했어요')}if(best){const x=l.items[d.i];toast(`최고 기록! ${x.n} ${fmt(x.sets[d.j])}`)}local();render();tick();document.querySelector(`[data-a=ok][data-i="${d.i}"][data-j="${d.j}"]`)?.focus({preventScroll:true})},
+  more(d){editLog(l=>{const a=l.items[d.i].sets;const q=a.at(-1);a.push({w:q.w,r:q.r,ok:false})});render()},
   less(d){const {id}=session(ui.split),b=S.logs[id]&&copy(S.logs[id]);editLog(l=>l.items[d.i].sets.pop());render();toast('세트를 뺐어요',()=>{if(b)put(id,b);else{delete S.logs[id];mark(id)}})},
   ck(d){ui.car.k=d.v;local();render()},
   cadd(){const m=num(ui.car.m);if(!m){toast('운동 시간을 넣어주세요');$('cm').focus();return}editLog(l=>l.cardio.push({k:ui.car.k,m,d:num(ui.car.d),g:ui.car.k==='인클라인'?num(ui.car.g):0}));ui.car.d='';local();render();toast('유산소를 기록했어요')},
@@ -848,6 +911,8 @@ document.addEventListener('focusin',e=>{if(e.target.id==='en'){sug(1);setTimeout
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.c){ui.car[d.c]=t.value;local();if(d.c==='en')sug(1)}
   else if(d.k){const v=d.k==='r'?Math.round(num(t.value)):num(t.value);paint(editLog(l=>setVal(l,d.k,+d.i,+d.j,v)),+d.i,t)}
+  else if(d.note)setEx(d.note,e=>e.note=t.value.slice(0,100));
+  else if(d.p==='st')editPlan(a=>a[d.i].st=num(t.value)||2.5);
   else if(d.p==='m'){editPlan(a=>a[d.i].m=t.value);render()}
   else if(d.p&&(d.p==='n'?t.value.trim():num(t.value)||d.p==='t'))editPlan(a=>a[d.i][d.p]=d.p==='n'?t.value.trim().slice(0,40):Math.min(d.p==='s'?12:999,Math.round(d.p==='t'?num(t.value):Math.max(1,num(t.value)))));
 });
